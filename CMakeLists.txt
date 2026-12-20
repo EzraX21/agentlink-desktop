@@ -7,7 +7,15 @@ if(NOT DEFINED AGENTLINK_VERSION)
   set(AGENTLINK_VERSION "0.0.0-dev")
 endif()
 string(REGEX REPLACE "^v" "" AGENTLINK_VERSION "${AGENTLINK_VERSION}")
-project(agentlink-qt-client VERSION ${AGENTLINK_VERSION} LANGUAGES CXX)
+
+# project(VERSION ...) 只接受纯数字（major[.minor[.patch]]）。带 -dev 之类的
+# 开发标记会让 configure 直接失败 —— 本地默认构建和 CI 都因此红过。
+# 给 CMake 取前导数字部分；完整字符串仍用于 --version 展示。
+string(REGEX MATCH "^[0-9]+(\\.[0-9]+)*" AGENTLINK_CMAKE_VERSION "${AGENTLINK_VERSION}")
+if(AGENTLINK_CMAKE_VERSION STREQUAL "")
+  set(AGENTLINK_CMAKE_VERSION "0.0.0")
+endif()
+project(agentlink-qt-client VERSION ${AGENTLINK_CMAKE_VERSION} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -58,8 +66,9 @@ if(BUILD_GUI)
   )
   target_link_libraries(agentlink-qt PRIVATE agentlink_core Qt6::Widgets)
   target_compile_options(agentlink-qt PRIVATE -Wall -Wextra)
-  # 把版本号编进去：`--version` 打的要跟 Release tag 一致
-  target_compile_definitions(agentlink-qt PRIVATE AGENTLINK_VERSION="${PROJECT_VERSION}")
+  # 把版本号编进去：`--version` 打的要跟 Release tag 一致。
+  # 用 AGENTLINK_VERSION（不是 PROJECT_VERSION）：本地默认构建要保留 -dev 标记。
+  target_compile_definitions(agentlink-qt PRIVATE AGENTLINK_VERSION="${AGENTLINK_VERSION}")
   # Windows 上必须是 GUI 子系统（-mwindows）。默认是 console 子系统，
   # 双击时会先弹一个黑色 cmd 窗口；程序一退出它就消失，看起来像"闪一下就没了"。
   if(WIN32)

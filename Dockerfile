@@ -22,6 +22,9 @@ RUN apt-get update \
 
 WORKDIR /src
 COPY CMakeLists.txt ./
+# CPack 的 CPACK_RESOURCE_FILE_LICENSE 要求配置时 /src/LICENSE 存在；
+# 漏拷会让 Docker 构建在 configure 阶段失败（端到端作业会先撞上这个）。
+COPY LICENSE ./
 COPY src ./src
 COPY tests ./tests
 
